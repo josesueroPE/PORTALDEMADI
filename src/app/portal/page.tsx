@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "./actions";
 import PortalClient from "./PortalClient";
+import ProveedorClient from "./ProveedorClient";
+import { cargarEquipo } from "@/lib/proveedor-data";
 
 export default async function PortalPage() {
   const supabase = await createClient();
@@ -14,6 +16,57 @@ export default async function PortalPage() {
       <main className="flex min-h-screen items-center justify-center bg-bg px-4 text-ink">
         Sesión no encontrada.
       </main>
+    );
+  }
+
+  const { data: proveedor } = await supabase
+    .from("proveedores")
+    .select("id, nombre, ultimo_recibo")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (proveedor) {
+    const { equipo, minutos } = await cargarEquipo(supabase, proveedor.id);
+
+    const [{ data: consolidados }, { data: personales }] = await Promise.all([
+      supabase
+        .from("recibos")
+        .select("id, numero, periodo, total, fecha")
+        .eq("tipo", "proveedor")
+        .eq("proveedor_id", proveedor.id)
+        .order("numero", { ascending: false }),
+      // Recibos individuales de antes de ser proveedor (ej. Jacob, julio-septiembre)
+      supabase
+        .from("recibos")
+        .select("id, numero, periodo, total, fecha, interpretes!inner(user_id)")
+        .eq("tipo", "interprete")
+        .eq("interpretes.user_id", user.id)
+        .order("numero", { ascending: false }),
+    ]);
+
+    const facturados = new Set((consolidados ?? []).map((r) => r.periodo));
+    const pendientes = Array.from(new Set(minutos.map((m) => m.periodo)))
+      .filter((p) => !facturados.has(p))
+      .sort();
+    // El mas antiguo pendiente primero, igual que en el portal del interprete.
+    const periodo = pendientes[0] ?? null;
+
+    const historial = [
+      ...(consolidados ?? []).map((h) => ({ ...h, total: Number(h.total), consolidado: true })),
+      ...(personales ?? []).map(({ id, numero, periodo, total, fecha }) => ({
+        id, numero, periodo, fecha, total: Number(total), consolidado: false,
+      })),
+    ].sort((a, b) => b.periodo.localeCompare(a.periodo));
+
+    return (
+      <ProveedorClient
+        proveedor={{ nombre: proveedor.nombre, ultimo_recibo: proveedor.ultimo_recibo }}
+        periodo={periodo}
+        alDia={periodo === null && minutos.length > 0}
+        equipo={equipo}
+        minutos={periodo ? minutos.filter((m) => m.periodo === periodo) : []}
+        historial={historial}
+      />
     );
   }
 

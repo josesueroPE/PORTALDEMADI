@@ -25,7 +25,8 @@ insert into interpretes (nombre, email, pais, proveedor_id, estado, metodo_pago,
 
 -- Minutos de Octubre 2026 (pago 2026-11-23)
 -- Team JACOB (contrato tipo Jacob, confirmado por Jose): si TTG + Maven superan 800 min, ambos a $0.12; si no, $0.10
--- Valentina Alcoreza: Propio 7,754 -> $0.11; TTG 581 (+ Maven 0) < 800 -> $0.10 (contrato tipo Jacob; la planilla lo tenia a 0.11)
+-- Valentina Alcoreza: solo Propio 7,754 -> $0.11. Los 581 min de TTG que estaban a su nombre eran de Kena Martinez (confirmado por Jose)
+-- Kena Martinez: Maven 272 + TTG 581 = 853 > 800 -> ambos a $0.12 ($102.36)
 insert into minutos_periodo (interprete_id, periodo, plataforma, minutos, tarifa) values
 ((select id from interpretes where nombre = 'Alba Lucia Arostegui Rizo'), '2026-10-01', 'LB', 1644, 0.1),
 ((select id from interpretes where nombre = 'Alba Lucia Arostegui Rizo'), '2026-10-01', 'Propio', 2103, 0.1),
@@ -72,7 +73,8 @@ insert into minutos_periodo (interprete_id, periodo, plataforma, minutos, tarifa
 ((select id from interpretes where nombre = 'Julieta Carrasco'), '2026-10-01', 'TTG', 1069, 0.12),
 ((select id from interpretes where nombre = 'Julio Rodrigo Chanchavac Gutierrez'), '2026-10-01', 'Propio', 1222, 0.1),
 ((select id from interpretes where nombre = 'Kebyn Steve Guevara Umaña'), '2026-10-01', 'Propio', 3636, 0.1),
-((select id from interpretes where nombre = 'Kena Amaya Martinez Toledo'), '2026-10-01', 'Maven', 272, 0.1),
+((select id from interpretes where nombre = 'Kena Amaya Martinez Toledo'), '2026-10-01', 'Maven', 272, 0.12),
+((select id from interpretes where nombre = 'Kena Amaya Martinez Toledo'), '2026-10-01', 'TTG', 581, 0.12),
 ((select id from interpretes where nombre = 'Kevin Esli Marroquin Cos'), '2026-10-01', 'Propio', 8418, 0.11),
 ((select id from interpretes where nombre = 'Lila Lucina Ugarte Melgar'), '2026-10-01', 'Propio', 7856, 0.11),
 ((select id from interpretes where nombre = 'Lituanya Ivette Saldivar Clair'), '2026-10-01', 'Propio', 5075, 0.1),
@@ -107,7 +109,6 @@ insert into minutos_periodo (interprete_id, periodo, plataforma, minutos, tarifa
 ((select id from interpretes where nombre = 'Shannon Cristeen Forbes Jones'), '2026-10-01', 'Propio', 4614, 0.1),
 ((select id from interpretes where nombre = 'Silvia Guillen Santos'), '2026-10-01', 'TTG', 181, 0.1),
 ((select id from interpretes where nombre = 'Silvia Guillen Santos'), '2026-10-01', 'Propio', 1745, 0.1),
-((select id from interpretes where nombre = 'Valentina Alcoreza Cordero'), '2026-10-01', 'TTG', 581, 0.1),
 ((select id from interpretes where nombre = 'Valentina Alcoreza Cordero'), '2026-10-01', 'Propio', 7754, 0.11),
 ((select id from interpretes where nombre = 'Walter jose hernandez blandon'), '2026-10-01', 'Propio', 2616, 0.1),
 ((select id from interpretes where nombre = 'WINELEE ALISHIMA DOWNS BENT'), '2026-10-01', 'Propio', 3324, 0.1),

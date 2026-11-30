@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { PLAT_LABEL, periodoLabel, money, numeroALetras } from "@/lib/recibo-utils";
+import { PLAT_LABEL, periodoLabel, money, numeroALetras, redondear } from "@/lib/recibo-utils";
+import { cargarEquipo } from "@/lib/proveedor-data";
 import PrintButton from "./PrintButton";
 
 export default async function ReciboPage({ params }: { params: Promise<{ id: string }> }) {
@@ -9,17 +10,26 @@ export default async function ReciboPage({ params }: { params: Promise<{ id: str
 
   const { data: recibo } = await supabase
     .from("recibos")
-    .select("id, numero, periodo, fecha, total, interprete_id")
+    .select("id, tipo, numero, periodo, fecha, total, interprete_id, proveedor_id")
     .eq("id", id)
     .maybeSingle();
 
   if (!recibo) notFound();
 
-  const { data: interprete } = await supabase
-    .from("interpretes")
-    .select("nombre, pais, email, direccion, telefono, cedula, metodo_pago, datos_pago")
-    .eq("id", recibo.interprete_id)
-    .maybeSingle();
+  const esConsolidado = recibo.tipo === "proveedor";
+
+  // Quien emite: el interprete (recibo individual) o el proveedor (consolidado).
+  const { data: interprete } = esConsolidado
+    ? await supabase
+        .from("proveedores")
+        .select("nombre, pais, email, direccion, cedula")
+        .eq("id", recibo.proveedor_id)
+        .maybeSingle()
+    : await supabase
+        .from("interpretes")
+        .select("nombre, pais, email, direccion, telefono, cedula, metodo_pago, datos_pago")
+        .eq("id", recibo.interprete_id)
+        .maybeSingle();
 
   const { data: lineas } = await supabase
     .from("recibo_lineas")
@@ -27,6 +37,39 @@ export default async function ReciboPage({ params }: { params: Promise<{ id: str
     .eq("recibo_id", recibo.id);
 
   if (!interprete || !lineas) notFound();
+
+  const { data: beneficiarios } = esConsolidado
+    ? await supabase.from("recibo_beneficiarios").select("nombre, metodo, detalle, monto").eq("recibo_id", recibo.id)
+    : { data: [] };
+
+  // Anexo del consolidado: cuanto le corresponde a cada locador del equipo.
+  const anexo = esConsolidado
+    ? await (async () => {
+        const { equipo, minutos } = await cargarEquipo(supabase, recibo.proveedor_id);
+        return equipo
+          .map((i) => {
+            const ls = minutos.filter((m) => m.interprete_id === i.id && m.periodo === recibo.periodo);
+            return {
+              nombre: i.nombre,
+              minutos: ls.reduce((s, l) => s + l.minutos, 0),
+              total: redondear(ls.reduce((s, l) => s + l.minutos * l.tarifa, 0)),
+            };
+          })
+          .filter((i) => i.minutos > 0)
+          .sort((a, b) => b.total - a.total);
+      })()
+    : [];
+
+  const datos = interprete as {
+    nombre: string;
+    pais: string | null;
+    email: string | null;
+    direccion: string | null;
+    cedula: string | null;
+    telefono?: string | null;
+    metodo_pago?: string | null;
+    datos_pago?: string | null;
+  };
 
   return (
     <main className="min-h-screen bg-bg px-4 py-10 print:bg-white print:p-0">
@@ -47,13 +90,13 @@ export default async function ReciboPage({ params }: { params: Promise<{ id: str
 
         <div className="mb-6">
           <p className="text-sm text-gray-500">Emitido por</p>
-          <p className="text-base font-semibold">{interprete.nombre}</p>
-          {interprete.cedula && <p className="text-sm text-gray-600">Cédula: {interprete.cedula}</p>}
-          {interprete.direccion && <p className="text-sm text-gray-600">{interprete.direccion}</p>}
+          <p className="text-base font-semibold">{datos.nombre}</p>
+          {datos.cedula && <p className="text-sm text-gray-600">Cédula: {datos.cedula}</p>}
+          {datos.direccion && <p className="text-sm text-gray-600">{datos.direccion}</p>}
           <p className="text-sm text-gray-600">
-            {[interprete.pais, interprete.telefono].filter(Boolean).join(" · ")}
+            {[datos.pais, datos.telefono].filter(Boolean).join(" · ")}
           </p>
-          {interprete.email && <p className="text-sm text-gray-600">{interprete.email}</p>}
+          {datos.email && <p className="text-sm text-gray-600">{datos.email}</p>}
         </div>
 
         <div className="mb-6 rounded-lg bg-gray-50 p-4 text-sm leading-relaxed">
@@ -95,15 +138,51 @@ export default async function ReciboPage({ params }: { params: Promise<{ id: str
         </div>
         <p className="mt-1 text-right text-sm italic text-gray-600">{numeroALetras(Number(recibo.total))}.</p>
 
-        {interprete.datos_pago && (
+        {datos.datos_pago && (
           <p className="mt-6 border-t border-dashed border-gray-300 pt-4 text-sm text-gray-700">
             <strong>Nota:</strong> Por favor sírvanse depositar el importe de mis honorarios a mi cuenta de{" "}
-            {interprete.metodo_pago}: <span className="font-mono">{interprete.datos_pago}</span>
+            {datos.metodo_pago}: <span className="font-mono">{datos.datos_pago}</span>
           </p>
         )}
 
+        {esConsolidado && (beneficiarios ?? []).length > 0 && (
+          <div className="mt-6 border-t border-dashed border-gray-300 pt-4 text-sm text-gray-700">
+            <p>
+              <strong>Nota:</strong> Por favor sírvanse depositar el importe de este recibo de la siguiente forma:
+            </p>
+            {(beneficiarios ?? []).map((b, i) => (
+              <p key={i} className="mt-1">
+                {b.nombre} · {b.metodo}
+                {b.detalle && (
+                  <>
+                    : <span className="font-mono">{b.detalle}</span>
+                  </>
+                )}{" "}
+                · <span className="font-mono">{money(Number(b.monto))}</span>
+              </p>
+            ))}
+          </div>
+        )}
+
+        {esConsolidado && anexo.length > 0 && (
+          <div className="mt-6 border-t border-gray-200 pt-4">
+            <p className="mb-2 text-xs uppercase tracking-wide text-gray-500">Anexo · detalle por locador</p>
+            <table className="w-full border-collapse text-sm">
+              <tbody>
+                {anexo.map((a, i) => (
+                  <tr key={i} className="border-b border-gray-100">
+                    <td className="py-1.5">{a.nombre}</td>
+                    <td className="py-1.5 text-right font-mono">{a.minutos} min</td>
+                    <td className="py-1.5 text-right font-mono">{money(a.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
         <div className="mt-12 flex items-end justify-between text-sm text-gray-500">
-          <p>{interprete.pais ?? ""}, {recibo.fecha}</p>
+          <p>{datos.pais ?? ""}, {recibo.fecha}</p>
           <div className="w-48 border-t border-gray-400 pt-1 text-center">Firma</div>
         </div>
       </div>

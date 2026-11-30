@@ -24,6 +24,27 @@ export function ultimoDiaDelPeriodo(periodoISO: string) {
   return ultimo.toISOString().slice(0, 10);
 }
 
+export function redondear(n: number) {
+  return Math.round(n * 100) / 100;
+}
+
+// Recibo consolidado de proveedor: una linea por plataforma + tarifa (si en una
+// plataforma hay locadores con tarifas distintas, salen como lineas separadas,
+// igual que en los recibos reales de Maria y Ericka).
+export function agruparLineas(lineas: { plataforma: string; minutos: number; tarifa: number }[]) {
+  const orden = Object.keys(PLAT_LABEL);
+  const grupos = new Map<string, { plataforma: string; tarifa: number; minutos: number }>();
+  for (const l of lineas) {
+    const clave = `${l.plataforma}|${l.tarifa}`;
+    const g = grupos.get(clave) ?? { plataforma: l.plataforma, tarifa: l.tarifa, minutos: 0 };
+    g.minutos += l.minutos;
+    grupos.set(clave, g);
+  }
+  return Array.from(grupos.values())
+    .map((g) => ({ ...g, subtotal: redondear(g.minutos * g.tarifa) }))
+    .sort((a, b) => orden.indexOf(a.plataforma) - orden.indexOf(b.plataforma) || a.tarifa - b.tarifa);
+}
+
 export function money(n: number) {
   return `$${n.toFixed(2)}`;
 }

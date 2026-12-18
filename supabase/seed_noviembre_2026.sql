@@ -1,5 +1,5 @@
 -- Datos completados en la planilla de noviembre (solo si estaban vacíos en la base)
-update interpretes set pais = 'Colombia' where nombre = 'Alfred Olivares' and pais is null;
+update interpretes set pais = 'Colombia' where nombre = 'Alfred Johan Olivares Ochoa' and pais is null;
 update interpretes set email = 'mjag1912@gmail.com' where nombre = 'Milton Javier Alaniz Gutierrez' and email is null;
 update interpretes set email = 'patriciamarcela.garcia@hotmail.com' where nombre = 'Patricia Marcela Garcia Ruilova de Guzman' and email is null;
 
@@ -16,7 +16,7 @@ insert into interpretes (nombre, email, pais, proveedor_id, estado, metodo_pago,
 insert into minutos_periodo (interprete_id, periodo, plataforma, minutos, tarifa) values
 ((select id from interpretes where nombre = 'Alba Lucia Arostegui Rizo'), '2026-11-01', 'LB', 2831, 0.1),
 ((select id from interpretes where nombre = 'Alba Lucia Arostegui Rizo'), '2026-11-01', 'Propio', 1915, 0.1),
-((select id from interpretes where nombre = 'Alfred Olivares'), '2026-11-01', 'TTG', 26, 0.1),
+((select id from interpretes where nombre = 'Alfred Johan Olivares Ochoa'), '2026-11-01', 'TTG', 26, 0.1),
 ((select id from interpretes where nombre = 'Ammy Peraza'), '2026-11-01', 'Propio', 258, 0.1),
 ((select id from interpretes where nombre = 'Anthony Marcel Centeno Jarquin'), '2026-11-01', 'Propio', 2094, 0.1),
 ((select id from interpretes where nombre = 'Antonio Velazquez Benard'), '2026-11-01', 'Maven', 48, 0.12),

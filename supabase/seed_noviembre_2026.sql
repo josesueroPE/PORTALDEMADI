@@ -4,7 +4,7 @@ update interpretes set email = 'mjag1912@gmail.com' where nombre = 'Milton Javie
 update interpretes set email = 'patriciamarcela.garcia@hotmail.com' where nombre = 'Patricia Marcela Garcia Ruilova de Guzman' and email is null;
 
 -- Intérpretes nuevos de noviembre (directos, proveedor_id NULL por ahora)
--- Jason Arguello figura como team ALBA en la planilla (correo de Alba Arostegui); se carga como directo hasta definir si Alba es proveedora
+-- Jason Arguello es del equipo de Alba Arostegui (proveedora desde noviembre: ver alta_proveedora_alba.sql)
 insert into interpretes (nombre, email, pais, proveedor_id, estado, metodo_pago, genera_recibo_propio) values
 ('Antonio Velazquez Benard', 'antoniober.8765@gmail.com', 'Mexico', NULL, 'Onboarding', 'Payoneer', true),
 ('Jason Steven Arguello Blandon', NULL, NULL, NULL, 'Onboarding', 'Payoneer', true);
@@ -77,7 +77,7 @@ insert into minutos_periodo (interprete_id, periodo, plataforma, minutos, tarifa
 ((select id from interpretes where nombre = 'Nilda Jennifer Amesquita Perez Leon'), '2026-11-01', 'LB', 778, 0.1),
 ((select id from interpretes where nombre = 'Nilda Jennifer Amesquita Perez Leon'), '2026-11-01', 'Propio', 549, 0.1),
 ((select id from interpretes where nombre = 'Octavio David Gomez Sosa'), '2026-11-01', 'Propio', 1824, 0.1),
-((select id from interpretes where nombre = 'Pablo Guzman Garcia'), '2026-11-01', 'Maven', 462, 0.1),
+((select id from interpretes where nombre in ('Pablo Jared Guzman Garcia', 'Pablo Guzman Garcia')), '2026-11-01', 'Maven', 462, 0.1),
 ((select id from interpretes where nombre = 'Patricia Marcela Garcia Ruilova de Guzman'), '2026-11-01', 'Maven', 321, 0.1),
 ((select id from interpretes where nombre = 'ROBERTO DAVIDSON GURDIAN CENTENO'), '2026-11-01', 'TTG', 233, 0.1),
 ((select id from interpretes where nombre = 'ROBERTO DAVIDSON GURDIAN CENTENO'), '2026-11-01', 'Propio', 2173, 0.1),
